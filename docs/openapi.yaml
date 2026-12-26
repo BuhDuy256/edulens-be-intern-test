@@ -1,0 +1,10 @@
+openapi: 3.0.3
+info:
+  title: EduLens Student Profile API
+  version: 0.0.0
+  description: >-
+    Documentation scaffold only. TODO: Define the two assessment endpoints,
+    request and response schemas, validation constraints, status codes,
+    error responses, and examples after the API design is decided.
+    Align the contract with the business rules and worked scenario in behavior.md.
+paths: {}
