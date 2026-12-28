@@ -1,87 +1,44 @@
 # EduLens Student Profile API
 
-Backend Engineer Intern Assessment submission using Node.js, TypeScript, and Express.
+> **Scope:** Quickstart guide to install, run, test, and try the two API endpoints locally. For system rules see [docs/design.md](docs/design.md); for HTTP schemas see [docs/openapi.yaml](docs/openapi.yaml); for SQLite schema see [docs/database.md](docs/database.md); for AI usage and 50k-scale next steps see [AI_WORKFLOW.md](AI_WORKFLOW.md).
 
-> Status: Runtime setup is ready. Business endpoints, database design, and automated tests are pending.
+Backend Engineer Intern Assessment service (Node.js, TypeScript, Express, SQLite) that turns short student notes into a living profile with traceable change history.
 
-## Documentation
+> Status: Design, OpenAPI contract, and SQLite schema are finalized. Endpoint implementation and automated tests are next.
 
-| Document | Purpose |
-| --- | --- |
-| [Assessment requirements](docs/Backend%20Engineer%20Intern%20Assessment_%20EduLens.md) | Original scope and review criteria. |
-| [Business behavior](docs/behavior.md) | Placeholder for business rules, worked examples, and acceptance criteria. |
-| [API contract](docs/openapi.yaml) | Placeholder for the final OpenAPI contract. |
-| [Database design](docs/database.md) | Placeholder for the schema and data integrity decisions. |
-| [AI workflow](AI_WORKFLOW.md) | Actual AI interactions, engineering decisions, and practical next steps. |
+## Quickstart
 
-## Prerequisites
-
-- Node.js 24 or newer (`.nvmrc` selects 24).
-- npm. Setup was verified with Node.js 26.15.1 and npm 12.2.3.
-
-## Setup and configuration
-
-Install the dependencies from the committed lockfile:
+Requires **Node.js 24+** (`.nvmrc` selects `24`). Run from the repository root:
 
 ```sh
-npm ci
+npm ci            # install dependencies from lockfile
+npm run dev       # start dev server on http://localhost:3000
+npm run typecheck # run TypeScript type checks
+npm test          # run automated tests (Vitest + Supertest)
 ```
 
-Optionally copy `.env.example` to `.env` (`Copy-Item .env.example .env` in PowerShell, or `cp .env.example .env` in a POSIX shell).
+For a compiled run: `npm run build` followed by `npm start`.
 
-| Variable | Default | Description |
+## Configuration
+
+Copy `.env.example` to `.env` if you need custom local settings (runs free out of the box with no API key required):
+
+| Variable | Default | Purpose |
 | --- | --- | --- |
-| `PORT` | `3000` | HTTP port, an integer from 1 to 65535. Invalid values stop startup. |
+| `PORT` | `3000` | HTTP port (`1..65535`). |
 
-The server loads an optional `.env` from the current working directory using Node.js's built-in environment loader. Existing environment variables take precedence. Run the commands from the project root.
-
-The scaffold requires no API key or external service. TODO: Document the free extraction approach once implemented.
-
-## Run
-
-| Command | Purpose |
-| --- | --- |
-| `npm run dev` | Run TypeScript with automatic restart on changes. |
-| `npm run typecheck` | Check TypeScript types without emitting files. |
-| `npm run build` | Compile the application into `dist/`. |
-| `npm start` | Run `dist/server.js`; run the build first. |
-
-For development:
-
-```sh
-npm run dev
-```
-
-To run the compiled application:
-
-```sh
-npm run build
-npm start
-```
-
-The default address is `http://localhost:3000`. No routes are implemented yet, so requests receive Express's default `404` response.
+*(Planned during implementation: `DB_PATH` for SQLite file location and `EXTRACTOR_MODE=rule\|llm` for opt-in free LLM extraction.)*
 
 ## Try the API
 
-The assessment requires these two endpoints. Their contracts are not designed yet.
+TODO (after implementation): Add runnable `curl` commands and response excerpts walking through the 5-step `stu-1` scenario in [docs/design.md](docs/design.md#primary-worked-scenario-stu-1-5-steps) (`GET` initial `404` → `POST` normal update → `POST` repeated note → `POST` drop + goal change → `POST` invalid input).
 
-| Endpoint | Purpose |
+## Documentation
+
+| Document | Covers |
 | --- | --- |
-| `POST /students/:id/updates` | Accept a note and update the profile while preserving history and avoiding accidental duplicates. |
-| `GET /students/:id/profile` | Read the current profile and recent changes traceable to source notes. |
-
-TODO: Add runnable curl examples, any required initial data, and relevant response excerpts. Demonstrate a normal update, a repeated note, a changed goal, and invalid input against the final implementation.
-
-## Tests
-
-```sh
-npm test
-```
-
-Vitest and Supertest are installed. No test files exist yet, so this command currently exits with code 1 and reports `No test files found`.
-
-TODO: Add 2–3 meaningful automated tests with the business implementation and describe their coverage and remaining gaps here.
-
-## Design decisions and limitations
-
-TODO: Summarize the final update rules, extraction approach, assumptions, and known limitations. Link to the business behavior, API contract, and database design for details.
+| [System design](docs/design.md) | Request flow, extractor strategy, update/duplicate/atomicity rules, worked scenario, edge cases, and MVP limits. |
+| [API contract](docs/openapi.yaml) | Exact HTTP paths, parameters, JSON schemas, validation bounds, and status codes. |
+| [Database design](docs/database.md) | SQLite choice, 4-table DDL/constraints, and transaction/query rules. |
+| [AI workflow](AI_WORKFLOW.md) | Actual AI usage, engineering trade-offs, and 50k-student scaling plan. |
+| [Original assessment](docs/Backend%20Engineer%20Intern%20Assessment_%20EduLens.md) | Original prompt and review rubric. |
