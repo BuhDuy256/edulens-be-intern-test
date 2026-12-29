@@ -68,3 +68,44 @@ export type ErrorResponse = {
     details?: ErrorDetail[];
   };
 };
+
+export type UpdateResponse = UpdateCreatedResponse | UpdateNoOpResponse;
+
+export type ActiveProfileItem = {
+  id: string;
+  category: Category;
+  normalizedKey: string;
+  displayValue: string;
+  sourceNoteId: string;
+  updatedAt: string;
+};
+
+export type ProfileMutation =
+  | {
+      kind: "insert";
+      itemId: string;
+      category: Category;
+      normalizedKey: string;
+      displayValue: string;
+    }
+  | {
+      kind: "update";
+      itemId: string;
+      category: Category;
+      normalizedKey: string;
+      displayValue: string;
+    }
+  | {
+      kind: "delete";
+      itemId: string;
+    };
+
+export type CommitProfileUpdateInput = {
+  studentId: string;
+  noteId: string;
+  rawNote: string;
+  normalizedNote: string;
+  timestamp: string;
+  mutations: ProfileMutation[];
+  changes: ChangeSummary[];
+};

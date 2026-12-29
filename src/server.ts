@@ -1,37 +1,56 @@
 import { loadEnvFile } from "node:process";
-import express from "express";
+import { createApp } from "./app.js";
+import { createDatabase } from "./config/database.js";
+import { loadEnvConfig } from "./config/env.js";
+import { GeminiExtractor } from "./services/extractors/gemini.extractor.js";
+import { RuleBasedExtractor } from "./services/extractors/rule.extractor.js";
 
 try {
   loadEnvFile();
 } catch (error) {
-  if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
+  const code =
+    typeof error === "object" && error !== null && "code" in error
+      ? (error as { code?: unknown }).code
+      : undefined;
+  if (code !== "ENOENT") {
     throw error;
   }
 }
 
-const DEFAULT_PORT = 3000;
-const MIN_PORT = 1;
-const MAX_PORT = 65535;
+const env = loadEnvConfig(process.env);
+const db = createDatabase(env.dbPath);
+const extractor =
+  env.extractorMode === "llm"
+    ? new GeminiExtractor({
+        apiKey: env.geminiApiKey,
+        model: env.geminiModel,
+        provider: env.geminiProvider,
+      })
+    : new RuleBasedExtractor();
+const app = createApp({ db, extractor });
+const server = app.listen(env.port, () => {
+  console.log(`EduLens API listening on http://localhost:${env.port}`);
+});
 
-function resolvePort(rawPort: string | undefined): number {
-  const value = rawPort?.trim();
-  if (!value) {
-    return DEFAULT_PORT;
+let shuttingDown = false;
+
+function shutdown(signal: NodeJS.Signals): void {
+  if (shuttingDown) {
+    process.exit(1);
   }
-
-  const port = Number(value);
-  if (!/^\d+$/.test(value) || !Number.isInteger(port) || port < MIN_PORT || port > MAX_PORT) {
-    throw new Error(`Invalid PORT "${rawPort}": expected an integer from ${MIN_PORT} to ${MAX_PORT}.`);
-  }
-
-  return port;
+  shuttingDown = true;
+  console.log(`Received ${signal}; shutting down gracefully.`);
+  const forceExitTimer = setTimeout(() => process.exit(1), 10000);
+  forceExitTimer.unref();
+  server.close(() => {
+    try {
+      db.close();
+    } catch {
+      // Ignore close failures during shutdown; the process is exiting.
+    }
+    process.exit(0);
+  });
 }
 
-const port = resolvePort(process.env.PORT);
-const app = express();
-
-app.use(express.json());
-
-app.listen(port, () => {
-  console.log(`EduLens API listening on http://localhost:${port}`);
-});
+process.on("SIGINT", () => shutdown("SIGINT"));
+process.on("SIGTERM", () => shutdown("SIGTERM"));
