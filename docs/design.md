@@ -31,7 +31,7 @@ Selected explicitly via `EXTRACTOR_MODE` behind one `Extractor` interface:
 | Mode / Class | Role | Failure Behavior |
 | --- | --- | --- |
 | `EXTRACTOR_MODE=rule` (`RuleBasedExtractor`, default) | Offline, zero-key, deterministic extraction for local runs and normal tests. | Output validated with Zod; errors fail fast (`502`). |
-| `EXTRACTOR_MODE=llm` (`LlmExtractor`, opt-in) | Optional free LLM provider via API key. Fails at startup if key is missing. | Short timeout + 1–2 retries (backoff + jitter) on transient `429`/`503`/network only; never retries `400`/`401`/`403`; **no silent fallback** to rule-based (`502`/`503`, zero DB writes). |
+| `EXTRACTOR_MODE=llm` (`GeminiExtractor`, opt-in) | Optional free Gemini API via `GEMINI_API_KEY` (and optional `GEMINI_MODEL`). Fails at startup if key is missing. | Short timeout + 1–2 retries (backoff + jitter) on transient `429`/`503`/network only; never retries `400`/`401`/`403`; **no silent fallback** to rule-based (`502`/`503`, zero DB writes). |
 | `MockExtractor` (tests only) | Injects broken JSON, schema mismatch, or timeout deterministically in `npm test`. | Verifies `502`/`503` responses and DB atomicity offline. |
 
 ## Profile Update, Duplicate & Atomicity Rules
@@ -54,7 +54,7 @@ Selected explicitly via `EXTRACTOR_MODE` behind one `Extractor` interface:
 | **2. Normal** | `POST` `"I joined biology club, built a Discord bot in TypeScript, and want a remote backend internship."` | `201` (`note-1`, `duplicate: false`, 4 `added`) | `skills: [TypeScript]`, `experiences: [biology club, Discord bot]`, `goals: [remote backend internship]`; `recentChanges`: 4 `added` linked to `note-1`. |
 | **3. Repeat** | `POST` *(exact same note as Step 2)* | `200` (`noteId: null`, `duplicate: true`, `changes: []`) | Identical to Step 2 (still 4 `recentChanges`, no new `notes` row). |
 | **4. Goal + Drop** | `POST` `"I dropped biology club and now want a UI/UX design internship."` | `201` (`note-2`, `removed: biology club`, `updated: goal`) | `experiences: [Discord bot]`, `goals: [UI/UX design internship]`; `recentChanges`: 6 entries newest-first, top 2 linked to `note-2`. |
-| **5. Error / Fault** | `POST` `{ "note": "   " }` **and** `MockExtractor` broken JSON | `400` (`INVALID_NOTE`) **and** `502` (`EXTRACTOR_INVALID_OUTPUT`) | Identical to Step 4 (zero partial writes). |
+| **5. Error / Fault** | `POST` `{ "note": "   " }` **and** `MockExtractor` broken JSON | `400` (`NOTE_REQUIRED`) **and** `502` (`EXTRACTOR_INVALID_OUTPUT`) | Identical to Step 4 (zero partial writes). |
 
 ### Edge-Case Verification Matrix
 
@@ -62,9 +62,9 @@ Selected explicitly via `EXTRACTOR_MODE` behind one `Extractor` interface:
 | --- | --- | --- |
 | **A** | `A → B → A`: switch goal back (`design` → `backend`) and rejoin `biology club` | `201 Created`; not falsely blocked as duplicate (`updated` + `added`). |
 | **B** | Normalization: Note 1 `"TypeScript"`, Note 2 `"  typescript  "` | No duplicate skill; `displayValue` stays `"TypeScript"`. |
-| **C** | First note drops absent `"biology club"` while adding `"Discord bot"` + `"TypeScript"` | `201 Created`; persists additions, skips absent drop with no fake `removed` log. |
+| **C** | First note drops absent `"biology club"` while adding `"Discord bot"`, `"TypeScript"`, and interest `"distributed systems"` | `201 Created`; persists all 3 additions (covering `interests`), skips absent drop with no fake `removed` log. |
 | **D** | Unseen `stu-noop` sends `"Had coffee today"` or `"maybe try Rust someday"` | `200 OK` (`noteId: null, duplicate: false, changes: []`), zero DB writes; `GET` stays `404`. |
-| **E** | Boundaries: `note.trim().length` `0` (`400`), `1` (valid), `1000` (valid), `1001` (`400`); bad JSON, bad `:id`, `?limit=0\|51\|abc` | All invalid inputs return `400` with unified error envelope and zero DB writes. |
+| **E** | Boundaries: `note.trim().length` `0` (`NOTE_REQUIRED`), non-string (`INVALID_NOTE_TYPE`), `1` (valid), `1000` (valid), `1001` (`NOTE_TOO_LONG`); bad JSON (`INVALID_JSON`), bad `:id` (`INVALID_STUDENT_ID`), `?limit=abc\|1.5` (`INVALID_LIMIT_FORMAT`), `?limit=0\|51` (`LIMIT_OUT_OF_RANGE`) | All invalid inputs return `400` with separated `error.code` values and zero DB writes. |
 | **F** | `MockExtractor` broken JSON/schema (`502`) or timeout/`429`/`503` (`503`) | Returns `502`/`503`; pre- and post-request `GET` snapshots match. |
 | **G** | Cross-student isolation: mutate `stu-2` | Never alters or leaks into `stu-1`. |
 | **H** | Ordering & cap: `GET /students/stu-1/profile?limit=2` with 6 changes | `200 OK`, returns only the 2 newest entries (`createdAt DESC`, write-order tie-breaker). |

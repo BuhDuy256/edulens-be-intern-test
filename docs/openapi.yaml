@@ -256,11 +256,23 @@ components:
           properties:
             code:
               type: string
-              description: Stable UPPER_SNAKE_CASE code (e.g., INVALID_JSON, INVALID_STUDENT_ID, INVALID_NOTE, STUDENT_NOT_FOUND, EXTRACTOR_INVALID_OUTPUT, EXTRACTOR_UNAVAILABLE, INTERNAL_ERROR).
-              example: INVALID_NOTE
+              enum:
+                - INVALID_JSON
+                - INVALID_STUDENT_ID
+                - NOTE_REQUIRED
+                - INVALID_NOTE_TYPE
+                - NOTE_TOO_LONG
+                - INVALID_LIMIT_FORMAT
+                - LIMIT_OUT_OF_RANGE
+                - STUDENT_NOT_FOUND
+                - EXTRACTOR_INVALID_OUTPUT
+                - EXTRACTOR_UNAVAILABLE
+                - INTERNAL_ERROR
+              description: Stable UPPER_SNAKE_CASE error code separated by failure reason.
+              example: NOTE_REQUIRED
             message:
               type: string
-              example: Note must be between 1 and 1000 characters after trimming.
+              example: Note is required and cannot be blank.
             details:
               type: array
               items:
