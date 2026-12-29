@@ -1,0 +1,199 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript"],
+  "options": {
+    "typeAware": true
+  },
+  "ignorePatterns": [
+    "dist/**",
+    "node_modules/**",
+    "coverage/**",
+    ".personal/**",
+    ".claude/**"
+  ],
+  "rules": {
+    "no-unused-vars": [
+      "error",
+      {
+        "argsIgnorePattern": "^_",
+        "varsIgnorePattern": "^_"
+      }
+    ],
+    "typescript/no-explicit-any": "error",
+    "typescript/ban-ts-comment": "error",
+    "typescript/no-non-null-assertion": "error",
+    "typescript/no-floating-promises": "error",
+    "typescript/no-misused-promises": [
+      "error",
+      {
+        "checksVoidReturn": {
+          "arguments": false
+        }
+      }
+    ]
+  },
+  "overrides": [
+    {
+      "files": ["src/**/*.ts"],
+      "rules": {
+        "max-lines": [
+          "error",
+          {
+            "max": 250,
+            "skipBlankLines": true,
+            "skipComments": true
+          }
+        ],
+        "no-restricted-properties": [
+          "error",
+          {
+            "object": "process",
+            "property": "env",
+            "message": "Guardrail: Read environment variables only via src/config/env.ts (or src/server.ts bootstrap)."
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/config/env.ts", "src/server.ts"],
+      "rules": {
+        "no-restricted-properties": "off"
+      }
+    },
+    {
+      "files": ["src/routes/**/*.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "node:sqlite",
+                "message": "Architecture Guardrail: Routes cannot import node:sqlite directly."
+              }
+            ],
+            "patterns": [
+              {
+                "group": ["**/repositories/**", "**/services/**", "**/config/database*"],
+                "message": "Architecture Guardrail: Routes may only wire validators, middlewares, and controllers."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/controllers/**/*.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "node:sqlite",
+                "message": "Architecture Guardrail: Controllers cannot import node:sqlite directly."
+              }
+            ],
+            "patterns": [
+              {
+                "group": ["**/repositories/**", "**/config/database*"],
+                "message": "Architecture Guardrail: Controllers must call services, never repositories or DB config directly."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/services/**/*.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "express",
+                "message": "Architecture Guardrail: Services must stay framework-agnostic (no express)."
+              },
+              {
+                "name": "node:sqlite",
+                "message": "Architecture Guardrail: Services must use repositories, never node:sqlite directly."
+              }
+            ],
+            "patterns": [
+              {
+                "group": [
+                  "**/routes/**",
+                  "**/controllers/**",
+                  "**/middlewares/**",
+                  "**/validators/**"
+                ],
+                "message": "Architecture Guardrail: Services cannot depend on HTTP transport layers."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/repositories/**/*.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "express",
+                "message": "Architecture Guardrail: Repositories cannot depend on Express."
+              }
+            ],
+            "patterns": [
+              {
+                "group": [
+                  "**/routes/**",
+                  "**/controllers/**",
+                  "**/services/**",
+                  "**/middlewares/**",
+                  "**/validators/**"
+                ],
+                "message": "Architecture Guardrail: Repositories cannot depend on HTTP or service layers."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "src/validators/**/*.ts",
+        "src/errors/**/*.ts",
+        "src/types/**/*.ts"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "node:sqlite",
+                "message": "Architecture Guardrail: Leaf layers cannot import node:sqlite."
+              }
+            ],
+            "patterns": [
+              {
+                "group": [
+                  "**/routes/**",
+                  "**/controllers/**",
+                  "**/services/**",
+                  "**/repositories/**",
+                  "**/config/**"
+                ],
+                "message": "Architecture Guardrail: Leaf layers (validators, errors, types) cannot depend on upper or DB layers."
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}
